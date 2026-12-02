@@ -1,8 +1,6 @@
 # CiviBastion
 
-Open security infrastructure for organizations that operate their own AI
-systems. The current application includes a bilingual public site and
-Google-based Auth.js sign-in using encrypted JWT sessions.
+Open security infrastructure for organizations that operate their own AI systems. The current application includes a bilingual public site and Google-based Auth.js sign-in using encrypted JWT sessions.
 
 ## Local development
 

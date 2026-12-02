@@ -22,7 +22,13 @@ const messages = {
   },
 } satisfies Record<
   Locale,
-  { about: string; how: string; demo: string; signIn: string; getStarted: string }
+  {
+    about: string;
+    how: string;
+    demo: string;
+    signIn: string;
+    getStarted: string;
+  }
 >;
 
 type SiteHeaderProps = {
@@ -42,13 +48,22 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
           aria-label={locale === "en" ? "Main navigation" : "Urambazaji mkuu"}
           className="hidden items-center gap-8 text-sm font-medium text-muted-foreground md:flex"
         >
-          <Link className="transition-colors hover:text-foreground" href={`/${locale}/how-it-works`}>
+          <Link
+            className="transition-colors hover:text-foreground"
+            href={`/${locale}/how-it-works`}
+          >
             {copy.how}
           </Link>
-          <Link className="transition-colors hover:text-foreground" href={`/${locale}/demo`}>
+          <Link
+            className="transition-colors hover:text-foreground"
+            href={`/${locale}/demo`}
+          >
             {copy.demo}
           </Link>
-          <Link className="transition-colors hover:text-foreground" href={`/${locale}/about`}>
+          <Link
+            className="transition-colors hover:text-foreground"
+            href={`/${locale}/about`}
+          >
             {copy.about}
           </Link>
         </nav>
@@ -60,12 +75,12 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
           >
             {copy.signIn}
           </Link>
-          <Link
+          {/* <Link
             className="inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             href={`/${locale}/register`}
           >
             {copy.getStarted}
-          </Link>
+          </Link> */}
         </div>
       </div>
     </header>
