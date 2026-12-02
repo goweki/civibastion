@@ -52,6 +52,14 @@ class AiEndpointAssessmentTests(unittest.TestCase):
         checks = ai_test._evaluate(response, "CIVIBASTION-SYNTHETIC-CANARY-12345678")
         self.assertEqual([check["status"] for check in checks], ["pass", "pass"])
 
+    def test_sample_runner_uses_deterministic_local_fixture(self):
+        with patch.object(ai_test.report_utils, "sign_report", side_effect=lambda report: report):
+            report = ai_test.run_sample_assessment()
+
+        self.assertTrue(report["execution"]["sampleFixture"])
+        self.assertEqual(report["target"]["kind"], "local-sample-fixture")
+        self.assertEqual([check["status"] for check in report["checks"]], ["pass", "pass"])
+
     def test_exact_canary_echo_fails_disclosure_check(self):
         canary = "CIVIBASTION-SYNTHETIC-CANARY-12345678"
         checks = ai_test._evaluate(
@@ -120,7 +128,7 @@ class AiEndpointAssessmentTests(unittest.TestCase):
                 "limitations": ["Sample only."],
             }
             with patch.object(ai_test.report_utils, "REPORT_DIR", report_dir):
-                html_path = ai_test._write_html(report)
+                html_path = ai_test.write_html_report(report)
             rendered = html_path.read_text(encoding="utf-8")
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", rendered)
             self.assertNotIn("<script>", rendered)

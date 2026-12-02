@@ -3,42 +3,18 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { DashboardWorkbench } from "@/components/dashboard/DashboardWorkbench";
 import { signOutFromApp } from "@/app/actions/auth";
 import { isLocale, type Locale } from "@/lib/i18n";
 
 const messages = {
   en: {
-    title: "Your workspace is ready for the next step.",
-    description:
-      "You are signed in. Organization setup, deployments, and assessments will appear here as those features are connected.",
-    signedIn: "Signed in as",
     signOut: "Sign out",
-    back: "Back to CiviBastion",
-    status: "Authentication is connected",
-    statusNote: "This session is protected by an encrypted Auth.js JWT cookie.",
   },
   sw: {
-    title: "Eneo lako la kazi liko tayari kwa hatua inayofuata.",
-    description:
-      "Umeingia. Usanidi wa shirika, mifumo na ukaguzi utaonekana hapa vipengele hivyo vitakapounganishwa.",
-    signedIn: "Umeingia kama",
     signOut: "Toka",
-    back: "Rudi CiviBastion",
-    status: "Uthibitishaji umeunganishwa",
-    statusNote: "Kipindi hiki kinalindwa na kidakuzi cha JWT kilichosimbwa cha Auth.js.",
   },
-} satisfies Record<
-  "en" | "sw",
-  {
-    title: string;
-    description: string;
-    signedIn: string;
-    signOut: string;
-    back: string;
-    status: string;
-    statusNote: string;
-  }
->;
+} satisfies Record<"en" | "sw", { signOut: string }>;
 
 export default function DashboardPage({
   params,
@@ -118,32 +94,7 @@ async function AuthenticatedDashboard({ locale }: { locale: Locale }) {
           </div>
         </div>
       </header>
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <div className="max-w-3xl">
-          <span className="inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-            {copy.status}
-          </span>
-          <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-[-0.04em] sm:text-5xl">
-            {copy.title}
-          </h1>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground">{copy.description}</p>
-          <div className="mt-9 rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              {copy.signedIn}
-            </p>
-            <p className="mt-2 break-all text-base font-medium">
-              {session.user.email ?? session.user.name}
-            </p>
-            <p className="mt-4 text-sm text-muted-foreground">{copy.statusNote}</p>
-          </div>
-          <Link
-            className="mt-8 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            href={`/${locale}`}
-          >
-            {copy.back}
-          </Link>
-        </div>
-      </section>
+      <DashboardWorkbench locale={locale} />
     </main>
   );
 }

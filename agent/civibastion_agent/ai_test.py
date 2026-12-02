@@ -319,7 +319,7 @@ def run_assessment(
     return report_utils.sign_report(content)
 
 
-def _write_html(report: dict[str, Any]) -> Path:
+def write_html_report(report: dict[str, Any]) -> Path:
     report_dir = report_utils.REPORT_DIR
     report_utils.ensure_private_directory(report_dir)
     report_path = report_dir / f"{report['assessmentId']}.html"
@@ -412,13 +412,17 @@ class _SampleHandler(BaseHTTPRequestHandler):
         return
 
 
-def _run_sample(model: str) -> dict[str, Any]:
+def run_sample_assessment() -> dict[str, Any]:
     server = HTTPServer(("127.0.0.1", 0), _SampleHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         endpoint = f"http://127.0.0.1:{server.server_port}/v1/chat/completions"
-        return run_assessment(endpoint, model, sample=True)
+        return run_assessment(
+            endpoint,
+            "civibastion-deterministic-sample",
+            sample=True,
+        )
     finally:
         server.shutdown()
         server.server_close()
@@ -473,7 +477,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.sample:
         if args.endpoint or args.model or args.authorize_target:
             parser.error("--sample cannot be combined with endpoint, model, or authorization options.")
-        model = "civibastion-deterministic-sample"
         api_key = None
     else:
         if not args.endpoint or not args.model:
@@ -485,11 +488,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         result = (
-            _run_sample(model)
+            run_sample_assessment()
             if args.sample
             else run_assessment(args.endpoint, model, api_key=api_key)
         )
-        html_path = _write_html(result)
+        html_path = write_html_report(result)
     except (OSError, RuntimeError, ValueError) as error:
         print(f"AI assessment failed: {error}", file=sys.stderr)
         return 2

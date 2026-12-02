@@ -120,6 +120,27 @@ own terms. Do not send real secrets or user data.
 
 npm audit remains supplementary dependency coverage, not an AI-behavior test.
 
+### Try the AI profile from the signed-in dashboard
+
+With Google sign-in configured and the local agent running, open
+`http://localhost:3000/en/dashboard`. The dashboard is a development-only
+preview: run the deterministic sample fixture or enter an OpenAI-compatible
+chat-completions URL and model, then explicitly confirm that you are authorized
+to test that endpoint. Endpoint settings are not saved.
+
+If the endpoint needs a key, set `OPENAI_API_KEY` in the agent's terminal before
+starting it. The browser does not receive or submit the key. A real endpoint
+receives one synthetic request; use only a target you are authorized to test.
+The fixture does not call an AI model, and a passing endpoint result is not a
+security certification.
+
+The signed-in dashboard provides a source ZIP, the versioned profile, and
+local installation/run instructions. Checks execute on the user's computer,
+not in the browser; the interactive dashboard runner remains a development
+preview for a locally running web app and agent. There is no signed,
+versioned installer yet. Infrastructure checks remain limited to the bundled
+demo's npm audit and CycloneDX SBOM workflow, not a standalone CLI.
+
 ## Quality checks
 
 ```bash

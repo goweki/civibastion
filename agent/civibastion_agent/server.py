@@ -10,6 +10,7 @@ from threading import Lock
 from typing import Any
 
 from . import __version__
+from . import ai_test
 from .assessment import run_assessment
 from .profile import PROFILE_ID, ROOT, VARIANTS, load_profile
 from .report import verify_report
@@ -32,12 +33,17 @@ class AgentHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Not found."})
             return
         profile = load_profile()
+        ai_profile = ai_test.load_profile()
         self._send_json(
             200,
             {
                 "status": "ok",
                 "agentVersion": __version__,
                 "profile": {"id": profile["id"], "version": profile["version"]},
+                "aiProfile": {
+                    "id": ai_profile["id"],
+                    "version": ai_profile["version"],
+                },
                 "variants": sorted(ALLOWED_VARIANTS),
                 "targets": [
                     {"variant": "baseline", "port": 8786},
@@ -47,7 +53,11 @@ class AgentHandler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self) -> None:
-        if self.path not in {"/v1/assessments", "/v1/reports/verify"}:
+        if self.path not in {
+            "/v1/assessments",
+            "/v1/ai-assessments",
+            "/v1/reports/verify",
+        }:
             self._send_json(404, {"error": "Not found."})
             return
 
@@ -66,7 +76,7 @@ class AgentHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"error": "Unsupported demo target variant."})
                 return
             if not ASSESSMENT_LOCK.acquire(blocking=False):
-                self._send_json(429, {"error": "A demo assessment is already running."})
+                self._send_json(429, {"error": "An assessment is already running."})
                 return
             try:
                 self._send_json(200, {"report": run_assessment(variant)})
@@ -76,7 +86,77 @@ class AgentHandler(BaseHTTPRequestHandler):
                 ASSESSMENT_LOCK.release()
             return
 
+        if self.path == "/v1/ai-assessments":
+            self._handle_ai_assessment(body)
+            return
+
         self._send_json(200, verify_report(body.get("report")))
+
+    def _handle_ai_assessment(self, body: dict[str, Any]) -> None:
+        mode = body.get("mode")
+        if body.get("profileId") != ai_test.PROFILE_ID:
+            self._send_json(400, {"error": "Unsupported AI assessment profile."})
+            return
+        if mode == "sample":
+            if set(body) != {"profileId", "mode"}:
+                self._send_json(400, {"error": "Sample mode does not accept endpoint settings."})
+                return
+        elif mode == "endpoint":
+            if set(body) != {
+                "profileId",
+                "mode",
+                "endpoint",
+                "model",
+                "authorizationConfirmed",
+            }:
+                self._send_json(400, {"error": "Invalid AI endpoint assessment request."})
+                return
+            if body.get("authorizationConfirmed") is not True:
+                self._send_json(
+                    400,
+                    {"error": "Confirm authorization for the endpoint before testing."},
+                )
+                return
+            endpoint = body.get("endpoint")
+            model = body.get("model")
+            if not isinstance(endpoint, str) or not isinstance(model, str):
+                self._send_json(400, {"error": "Endpoint and model must be strings."})
+                return
+            try:
+                ai_test.validate_endpoint(endpoint)
+                if (
+                    not model.strip()
+                    or len(model) > 200
+                    or any(ord(character) < 32 or ord(character) == 127 for character in model)
+                ):
+                    raise ValueError(
+                        "Model must be a non-empty name of at most 200 characters without control characters."
+                    )
+            except ValueError as error:
+                self._send_json(400, {"error": str(error)})
+                return
+        else:
+            self._send_json(400, {"error": "Unsupported AI assessment mode."})
+            return
+
+        if not ASSESSMENT_LOCK.acquire(blocking=False):
+            self._send_json(429, {"error": "An assessment is already running."})
+            return
+        try:
+            if mode == "sample":
+                result = ai_test.run_sample_assessment()
+            else:
+                result = ai_test.run_assessment(
+                    endpoint,
+                    model,
+                    api_key=os.environ.get("OPENAI_API_KEY"),
+                )
+            ai_test.write_html_report(result)
+            self._send_json(200, {"report": result})
+        except (OSError, RuntimeError, ValueError) as error:
+            self._send_json(500, {"error": f"AI assessment failed: {error}"})
+        finally:
+            ASSESSMENT_LOCK.release()
 
     def _read_json(self) -> dict[str, Any]:
         try:
@@ -121,7 +201,7 @@ def main() -> None:
         server = LocalAgentServer((AGENT_HOST, AGENT_PORT), AgentHandler)
         print(
             f"CiviBastion local demo agent ready at http://{AGENT_HOST}:{AGENT_PORT} "
-            f"(profile {PROFILE_ID}; sample targets only)",
+            f"(web profile {PROFILE_ID}; AI profile {ai_test.PROFILE_ID})",
             flush=True,
         )
         server.serve_forever()
