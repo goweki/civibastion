@@ -70,7 +70,8 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
         <div className="flex items-center gap-2 sm:gap-3">
           <LocaleSwitcher locale={locale} />
           <Link
-            className="hidden min-h-10 items-center rounded-full px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:inline-flex"
+            // className="hidden min-h-10 items-center rounded-full px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:inline-flex"
+            className="inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             href={`/${locale}/sign-in`}
           >
             {copy.signIn}
